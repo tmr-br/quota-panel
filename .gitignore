@@ -6,3 +6,6 @@
 /demo-en.png
 /quota-en.png
 /quota-live*.png
+
+# Local service configuration
+/trofeo.toml
