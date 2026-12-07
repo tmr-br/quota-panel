@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -128,7 +130,11 @@ func TestSystemExcludedFromQuotaStatus(t *testing.T) {
 }
 
 func TestSystemConfig(t *testing.T) {
-	c, err := readConfig("trofeo.toml")
+	path := filepath.Join(t.TempDir(), "trofeo.toml")
+	if err := os.WriteFile(path, []byte("[system]\nenabled = true\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := readConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}

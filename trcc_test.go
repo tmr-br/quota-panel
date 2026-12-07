@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,7 +19,11 @@ import (
 )
 
 func TestStaticFrameAndPanelRecovery(t *testing.T) {
-	c, err := readConfig("")
+	path := filepath.Join(t.TempDir(), "trofeo.toml")
+	if err := os.WriteFile(path, []byte("[system]\nenabled = true\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	c, err := readConfig(path)
 	if err != nil {
 		t.Fatal(err)
 	}
