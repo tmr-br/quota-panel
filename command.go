@@ -26,6 +26,10 @@ func (w *cappedOutput) Write(p []byte) (int, error) {
 }
 
 func commandOutput(ctx context.Context, timeout time.Duration, exe string, args ...string) ([]byte, error) {
+	return configuredCommandOutput(ctx, timeout, nil, exe, args...)
+}
+
+func configuredCommandOutput(ctx context.Context, timeout time.Duration, configure func(*exec.Cmd), exe string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, args...)
@@ -53,6 +57,9 @@ func commandOutput(ctx context.Context, timeout time.Duration, exe string, args 
 	}
 	if len(args) > 0 && (args[0] == "--version" || args[0] == "-p") {
 		cmd.Env = append(os.Environ(), "AGY_CLI_DISABLE_AUTO_UPDATE=true")
+	}
+	if configure != nil {
+		configure(cmd)
 	}
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {

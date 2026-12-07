@@ -134,9 +134,9 @@ trcc display send-image 0416:5408 demo.png
 
 ### Claude Code
 
-既定（`usage_api = true`）では、Claude Code がログイン時に保存した OAuth トークン（macOS はキーチェーンの `Claude Code-credentials`、それ以外は `~/.claude/.credentials.json`）で `GET https://api.anthropic.com/api/oauth/usage` を呼び、`five_hour`・`seven_day` の `utilization`（0〜100 の使用率）と `resets_at` を表示します。設定は不要です。トークンはこの API 以外に送らず、表示・保存・更新もしません。期限切れの場合は `claude` を一度起動すると Claude Code が更新します。この API は非公開のため、仕様が変わる可能性があります。[CodexBar の実装](https://github.com/steipete/CodexBar/tree/main/Sources/CodexBarCore/Providers/Claude/ClaudeOAuth)
+既定（`usage_api = true`）では、Claude Code がログイン時に保存した OAuth トークン（macOS はキーチェーンの `Claude Code-credentials`、それ以外は `~/.claude/.credentials.json`）で `GET https://api.anthropic.com/api/oauth/usage` を呼び、`five_hour`・`seven_day` の `utilization`（0〜100 の使用率）と `resets_at` を表示します。設定は不要です。quota-panel はトークンを表示・保存・直接更新しません。期限切れまたは HTTP 401 の場合は認証情報を読み直し、すでに更新されていれば再取得します。まだ更新されていなければ、Claude Code 自身を非対話で起動し、認証更新と Keychain への書き戻しを本体に任せて再取得します。更新は排他制御し、失敗時も 15 分間は起動を繰り返しません。非対話起動は最小限のモデルリクエスト（少量の利用枠を消費する可能性があります）に限定し、ツール・MCP・通常の設定・セッション保存は無効にしています。リフレッシュトークン自体の失効などで復旧できない場合は、再ログインが必要になることがあります。この API は非公開のため、仕様が変わる可能性があります。[CodexBar の実装](https://github.com/steipete/CodexBar/tree/main/Sources/CodexBarCore/Providers/Claude/ClaudeOAuth)
 
-API が使えず、下記のトークン予算を設定してある場合は、ローカルログからの推定値（「推定」表示）に切り替えます。
+API が使えず、下記のトークン予算を設定してある場合は、ローカルログからの推定値（「推定」表示）に切り替えます。認証更新中・失敗時はハードなエラー表示にせず、推定値がなければ最後の取得値と取得時刻を維持します（有効な値がなければ N/A）。診断はログに残します。
 
 `~/.claude/projects/**/*.jsonl` を再帰的に読み、assistant の入力・出力・キャッシュ作成・キャッシュ読み込みトークンを数えます。サブエージェントの progress 記録と advisor の追加消費も対象です。リクエスト ID、メッセージ ID、親子 UUID を使って複製をまとめ、時刻順に ccusage 方式の 5 時間ブロックを組み立てます。開始は最初の利用時刻を UTC の正時に切り下げます。週は設定したリセット基準から 7 日単位で区切ります。[ccusage のブロックと上限](https://github.com/ryoppippi/ccusage/blob/main/docs/guide/blocks-reports.md)
 

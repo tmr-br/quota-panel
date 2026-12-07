@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"slices"
 	"sync"
@@ -41,7 +42,7 @@ func (s sources) collect(ctx context.Context, c config, ps []panel, now time.Tim
 				values, err = fetchSystem(ctx, p.Keys, systemRunner)
 			}
 			p.Values = values
-			p.FetchFailed = err != nil
+			p.FetchFailed = err != nil && !errors.Is(err, errClaudeAuthRecovery)
 			p.FetchedAt = acquisitionTime(p, time.Now())
 			ps[i] = p
 			problems[i] = err
